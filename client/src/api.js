@@ -1,17 +1,38 @@
-// Talks to the back end. baseUrl is the address of the server.
 export function createApi(baseUrl) {
-    async function request(path, options) {
-        const response = await fetch(baseUrl + path, options);
+    async function request(url, options = {}) {
+        const response = await fetch(baseUrl + url, options);
+
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || "Something went wrong");
+        }
+
+        if (response.status === 204) {
+            return null;
+        }
+
         return response.json();
     }
 
     return {
-        getFabric: () => request("/api/fabrics"),
-        addFabric: (data) =>
-            request("/api/fabrics", {
+        getFabric() {
+            return request("/api/fabrics");
+        },
+
+        addFabric(fabric) {
+            return request("/api/fabrics", {
                 method: "POST",
-                body: JSON.stringify(data),
-            }),
-        removeFabric: (id) => request("/api/fabrics/" + id, { method: "DELETE" }),
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(fabric)
+            });
+        },
+
+        removeFabric(id) {
+            return request(`/api/fabrics/${id}`, {
+                method: "DELETE"
+            });
+        }
     };
 }
